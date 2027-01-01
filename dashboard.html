@@ -694,11 +694,13 @@ function renderScan(){const d=SC.data;if(!d)return;
   const ex=v=>v==null?'—':`<span class="${cls(v)}">${v>0?'+':''}${fmt(v,0)}</span>`;
   const sesLbl={pre_market:'לפני הפתיחה',after_close:'אחרי הסגירה',session:'במהלך המסחר'}[d.session]||'';
   const cnt=rows.reduce((a,r)=>{const c=(r.decision||{}).code;a[c==='reduce'?'no':c]=(a[c==='reduce'?'no':c]||0)+1;return a},{});
-  const all=rows.length;if(SC.dec!=='all')rows=rows.filter(r=>{const c=(r.decision||{}).code;return (c==='reduce'?'no':c)===SC.dec});
-  const decBtns=`<div class="flt">${[['all','הכל',all],['go','כניסה',cnt.go||0],['wait','המתנה',cnt.wait||0],['no','לא להיכנס',cnt.no||0]].map(([k,l,n])=>`<button class="${SC.dec===k?'on':''}" onclick="setDec('${k}')">${l} ${n}</button>`).join('')}</div>`;
+  const all=rows.length,ncand=rows.filter(r=>(r.fwd||{}).cand).length;
+  if(SC.dec==='cand')rows=rows.filter(r=>(r.fwd||{}).cand);else if(SC.dec!=='all')rows=rows.filter(r=>{const c=(r.decision||{}).code;return (c==='reduce'?'no':c)===SC.dec});
+  const decBtns=`<div class="flt">${[['all','הכל',all],['go','כניסה',cnt.go||0],['wait','המתנה',cnt.wait||0],['no','לא להיכנס',cnt.no||0],['cand','בתנאים (במעקב)',ncand]].map(([k,l,n])=>`<button class="${SC.dec===k?'on':''}" onclick="setDec('${k}')">${l} ${n}</button>`).join('')}</div>`;
   $('#scanMain').innerHTML=`<div class="scanh"><div><h2 style="margin:0;font-size:18px">${SC.sec==='all'?'כל הסקטורים':(d.sectors.find(s=>s.name===SC.sec)||{}).he||SC.sec} <span class="dim" style="font-size:13px">${rows.length} מניות</span></h2>
       <div class="dim" style="font-size:11.5px;margin-top:3px">סריקה ${sesLbl}: ${d.generated} · סגירה ${d.as_of} · שוק לפי O'Neil (חישוב עצמאי): <b>${d.market.oneil||'—'}</b> · <span class="up">${cnt.go||0} כניסה</span> · <span class="warn">${cnt.wait||0} המתנה</span> · <span class="down">${cnt.no||0} לא</span></div></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${decBtns}<select onchange="SC.sort=this.value;renderScan()">${[['rs','לפי RS פנימי'],['dec','לפי החלטה'],['x3','לפי עודף 3 חודשים'],['high','קרוב לשיא'],['rev','לפי צמיחת הכנסות']].map(([k,l])=>`<option value="${k}" ${SC.sort===k?'selected':''}>${l}</option>`).join('')}</select></div></div>
+   ${fwdBox(d.forward)}
    <div class="note">הרשימה מציגה את המניות <b>החזקות</b> בכל סקטור, מתוך ${(d.liquid||0).toLocaleString()} מניות סחירות בארה"ב (מחיר מעל $${d.criteria.min_price}, מחזור יומי מעל $${d.criteria.min_dollar_volume/1e6}M): RS פנימי ${d.criteria.min_rs}+ מול כל השוק, מעל ממוצעי 50 ו-200, ועד ${d.criteria.max_from_high}% מהשיא השנתי. זה דירוג חוזק שאפשר לאמת, <b>לא תחזית ולא המלצת קנייה</b>. ההחלטה ליד כל מניה היא של אותו מנוע כמו רשימת המעקב. במחקר על כל השוק, חוזק ומגמה לבדם לא נתנו יתרון על כניסה ביום אקראי.</div>
    <div style="overflow-x:auto"><table class="st"><thead><tr><th>מניה</th><th>מחיר</th><th class="hm">60 יום</th><th title="דירוג שלנו מול כל השוק, לא IBD">RS פנימי</th><th title="נקודות אחוז מעל S&P 500">עודף 3·6·12ח'</th><th class="hm">משיא</th><th class="hm">הכנסות שנה/שנה</th><th class="hm">דוח</th><th class="hm">O'Neil</th><th>החלטה</th></tr></thead><tbody>
    ${rows.map(r=>{const dc=r.decision||{},c=DC[dc.code]||['—','var(--mute)'],x=r.excess||{},op=SC.open===r.sym;
@@ -710,7 +712,7 @@ function renderScan(){const d=SC.data;if(!d)return;
        <td class="num hm" title="${r.rev_src||''}">${r.rev_yoy==null?'—':`<span class="${cls(r.rev_yoy)}">${r.rev_yoy>0?'+':''}${fmt(r.rev_yoy,0)}%</span>`}</td>
        <td class="num hm">${r.earnings_days==null?'—':r.earnings_days<0?'—':`<span class="${r.earnings_days<=14?'warn':''}">${r.earnings_days} ימ'</span>`}</td>
        <td class="hm" style="font-size:11.5px;max-width:150px">${(r.on||{}).status_he?`<span title="${r.on.status_he}">${r.on.status_he.split(':')[0]}</span>`:'—'}</td>
-       <td><span class="dchip" style="color:${c[1]};border:1px solid ${c[1]}">${c[0]}</span></td></tr>
+       <td><span class="dchip" style="color:${c[1]};border:1px solid ${c[1]}">${c[0]}</span>${(r.fwd||{}).cand?'<div class="badge" title="עומדת בכל תנאי ההחלטה חוץ מהיתרון ההיסטורי. נרשמת למעקב קדימה" style="margin-top:3px">בתנאים · במעקב</div>':''}</td></tr>
        ${op?`<tr class="det"><td colspan="10"><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;font-size:12.5px;line-height:1.55">
          <div><b style="color:${c[1]}">${dc.verdict||'—'}</b>${dc.why?`<div class="dim">${dc.why}</div>`:''}
            ${r.plan?`<div class="kvs" style="margin-top:6px"><div><label>כניסה</label><b>${fmt(r.plan.entry)}</b></div><div><label>סטופ</label><b class="down">${fmt(r.plan.stop)} (-${fmt(r.plan.stop_pct,1)}%)</b></div><div><label>יעד 1 · 2</label><b class="up">${r.plan.t1?fmt(r.plan.t1):'—'} · ${fmt(r.plan.t2)}</b></div><div><label>סיכוי/סיכון</label><b>${fmt(r.plan.rr,1)}:1</b></div></div>`:''}
@@ -719,6 +721,12 @@ function renderScan(){const d=SC.data;if(!d)return;
            <div class="dim">${r.profitable===false?'הפסד נקי ברבעון האחרון · ':''}${r.eps_yoy!=null?`רווח שנה/שנה ${r.eps_yoy>0?'+':''}${fmt(r.eps_yoy,0)}% · `:''}מחזור יומי $${fmt(r.dollar_vol_m,0)}M</div>
            <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><a href="https://www.tradingview.com/chart/?symbol=${r.sym}" target="_blank" rel="noopener" style="color:var(--acc)">TradingView ↗</a>${STATIC?'':`<button onclick="event.stopPropagation();addFromScan('${r.sym}')">+ לרשימת המעקב</button>`}</div></div></div></td></tr>`:''}`}).join('')}
    </tbody></table></div>${rows.length?'':`<p class="dim" style="margin-top:12px">${SC.dec==='all'?'אין מניות שעברו את הסינון בסקטור הזה.':'אין מניות עם ההחלטה הזו בסקטור הזה.'}</p>`}`}
+function fwdBox(f){if(!f)return'';const a=f.all||{},c=f.cand||{},ci=f.edge_ci;
+  const st=f.proven?['var(--up)','יתרון מוכח בנתונים חדשים']:(c.n||0)<100?['var(--mute)','עדיין אוסף נתונים']:ci&&ci[1]<0?['var(--down)','גרוע מהממוצע, מובהק']:['var(--warn)','אין יתרון מובהק'];
+  return `<div class="note" style="border-right-color:${st[0]};background:rgba(255,255,255,.03)"><b>מעקב קדימה: האם הכללים עובדים על נתונים חדשים?</b> <span style="color:${st[0]};font-weight:700">${st[1]}</span><br>
+   מאז ${f.since||'—'}: ${f.signal_days} ימי אות, ${(f.logged||0).toLocaleString()} רישומים, מתוכם ${(f.logged_cand||0).toLocaleString()} מועמדות (${f.rule}). ${(f.open||0).toLocaleString()} עוד פתוחות (נסגרות אחרי 10 ימי מסחר).
+   ${a.n?`<br>נסגרו: כל המניות ${a.n} עסקאות, תוחלת ${a.exp>0?'+':''}${fmt(a.exp,3)}R, הצלחה ${fmt(a.win,0)}%. מועמדות: ${c.n?`${c.n} עסקאות, ${c.exp>0?'+':''}${fmt(c.exp,3)}R, הצלחה ${fmt(c.win,0)}%`:'אין עדיין עסקאות סגורות'}${f.edge!=null?`. יתרון המועמדות: ${f.edge>0?'+':''}${fmt(f.edge,3)}R${ci?` [${fmt(ci[0],3)}, ${fmt(ci[1],3)}]`:''}`:''}.`:''}
+   <br><span class="dim">${f.trade}. ${f.proof_rule}. עד אז ההחלטה "כניסה אפשרית" לא תשתנה.</span></div>`}
 async function addFromScan(s){const wl=await api('/api/watchlist');if(!wl.symbols.includes(s))wl.symbols.push(s);await post('/api/watchlist',wl);state.sel=s;setMod('wl');loadList()}
 try{if(localStorage.getItem('td_mod')==='scan')setTimeout(()=>setMod('scan'),0)}catch(e){}
 </script>

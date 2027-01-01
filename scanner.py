@@ -251,6 +251,12 @@ def entry_view(sym, m, growth, secinfo=None):
                on={"status": on.get("status"), "status_he": on.get("status_he"), "pivot": on.get("pivot"),
                    "canslim": "".join(i["letter"] for i in on.get("canslim", []) if i["ok"] is True)} if on else None,
                ext={k: (base.get("ext") or {}).get(k) for k in ("session", "price", "change")} if (base.get("ext") or {}).get("active") else None)
+    # forward test (tracker.py): every rule met except the historical-edge requirement, plus what it needs to replay the trade
+    its = (dec or {}).get("items") or []
+    rest = [i for i in its if i["key"] != "hist"]
+    row["fwd"] = {"cand": bool(rest and all(i["ok"] is True for i in rest)),
+                  "stop": plan.get("stop") if plan else None, "atr": plan.get("atr") if plan else None,
+                  "close": plan.get("close") if plan else None, "mstate": ((D.market_ctx() or {}).get("oneil_m") or {}).get("state")}
     return row
 
 
