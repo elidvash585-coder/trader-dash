@@ -280,6 +280,8 @@ def main():
                 allm.append(metrics(s, a, spy_by_day))
             if k % 1000 == 0:
                 print("  bars %d / %d (%.0fs)" % (k, len(syms), time.time() - t0), flush=True)
+    if len(allm) < 500 and not D.DEMO:
+        raise SystemExit("only %d stocks with bars out of %d symbols: not publishing a scan of a partial market" % (len(allm), len(syms)))
     df = pd.DataFrame(allm)
     ref = df.rs_raw.dropna()
     df["rs"] = (df.rs_raw.rank(pct=True) * 100).round().clip(1, 99)

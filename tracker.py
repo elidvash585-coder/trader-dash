@@ -178,6 +178,7 @@ def summarize(rows):
         if str(r["cand"]) == "1":
             days_c.setdefault(r["signal_date"], []).append(float(r["R"]))
     sa, sc = stats(done), stats(cand)
+    sg = stats([r for r in done if r.get("code") == "go"])  # what the site actually called "possible entry"
     ci = boot(days_c, days_a)
     edge = round(sc["exp"] - sa["exp"], 3) if sc.get("n") and sa.get("n") else None
     proven = bool(ci and ci[0] > 0 and sc["n"] >= 100 and len(days_c) >= 40)
@@ -186,7 +187,7 @@ def summarize(rows):
             "since": dates[0] if dates else None, "signal_days": len(dates), "logged": len(rows),
             "logged_cand": sum(1 for r in rows if str(r["cand"]) == "1"),
             "open": sum(1 for r in rows if r["status"] == "open"), "no_trade": sum(1 for r in rows if r["status"] == "no_trade"),
-            "all": sa, "cand": sc, "cand_days": len(days_c), "edge": edge, "edge_ci": ci, "proven": proven,
+            "all": sa, "cand": sc, "go": sg, "logged_go": sum(1 for r in rows if r.get("code") == "go"), "cand_days": len(days_c), "edge": edge, "edge_ci": ci, "proven": proven,
             "rule": "עומדת בכל תנאי ההחלטה חוץ מהיתרון ההיסטורי",
             "trade": "כניסה בפתיחה הבאה, סטופ מבני, יעד 3R, יציאה אחרי 10 ימי מסחר, כולל עלויות",
             "proof_rule": "יתרון מוכח: רווח הסמך מעל 0, לפחות 100 עסקאות מועמדות ב-40 ימי אות לפחות"}

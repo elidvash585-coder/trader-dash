@@ -48,7 +48,11 @@ def universe():
     if D.DEMO:
         return ["S%03d" % i for i in range(120)]
     try:
-        return _nasdaq_dir()
+        out = _nasdaq_dir()
+        if len(out) >= 1000:
+            return out
+        # on some days (e.g. a holiday) the directory files come back nearly empty: do not scan a tiny market
+        print("Nasdaq Trader directory returned only %d symbols; using SEC's exchange list" % len(out), flush=True)
     except Exception as e:
         print("Nasdaq Trader directory unavailable (%s); using SEC's exchange list" % str(e)[:80], flush=True)
     ua = os.environ.get("SEC_USER_AGENT")
