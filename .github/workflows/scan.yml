@@ -29,11 +29,13 @@ jobs:
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: python scanner.py
+      - name: Forward test (log today's signals, settle the matured ones)
+        run: python tracker.py
       - name: Save the scan in the repository
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: Sector scan
-          file_pattern: scan/scan.json research/rs_reference_universe.json
+          file_pattern: scan/scan.json research/rs_reference_universe.json research/forward/log.csv research/forward/summary.json
       - name: Publish it on the site now
         env:
           GH_TOKEN: ${{ github.token }}
